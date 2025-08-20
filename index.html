@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Explainer: Control-affine Schrödinger Bridge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        MathJax = {
+          tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']],
+            processEscapes: true
+          },
+          svg: {
+            fontCache: 'global'
+          }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Academic Neutral -->
+    <!-- Application Structure Plan: A thematic, single-page application with a fixed sidebar for navigation. The structure is designed to guide the user from a high-level overview to the core technical innovation and its implications, rather than following the linear structure of the paper. It uses a comparative layout ("Two Worlds") and an interactive, step-by-step walkthrough of the key mathematical transformation to enhance understanding. The goal is to make the paper's abstract concepts tangible and explorable. -->
+    <!-- Visualization & Content Choices: 
+    - Main Idea -> HTML/CSS Diagram -> Goal: Provide a quick visual summary of the paper's core "bridge" concept.
+    - HJB/FPK vs Schrödinger -> Two-column text layout with MathJax -> Goal: Allow direct comparison of the mathematical formalisms.
+    - Madelung Transform Derivation -> JS-powered multi-step interactive view -> Goal: Demystify a complex derivation by breaking it into user-paced, digestible steps.
+    - Complex Potential `V_caSB` -> Interactive Slider + Chart.js Bar Chart -> Goal: Make the central insight (noise -> absorption) tangible. The user can directly manipulate the "noise" and see its effect on the "imaginary potential," visually confirming the paper's main claim.
+    - CONFIRMATION: NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        h1, h2, h3 {
+            font-family: 'Lora', serif;
+        }
+        .math-block {
+            background-color: #F1F1F1;
+            border-left: 3px solid #A8A29E;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0.25rem;
+            overflow-x: auto;
+        }
+        .nav-link {
+            transition: all 0.2s ease-in-out;
+            border-left: 3px solid transparent;
+        }
+        .nav-link.active {
+            color: #78350F;
+            border-left-color: #78350F;
+            background-color: #FDFBF8;
+        }
+        .interactive-step {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+    </style>
+</head>
+<body class="bg-[#FDFBF8]">
+
+    <div class="flex min-h-screen">
+        <aside class="w-64 sticky top-0 h-screen bg-[#F1ECE7] p-6 hidden lg:block shadow-sm">
+            <h2 class="text-xl font-bold text-stone-800 mb-6 font-lora">Paper Explorer</h2>
+            <nav id="desktop-nav" class="space-y-2">
+                <a href="#introduction" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">Introduction</a>
+                <a href="#problem-formulation" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">Problem Formulation</a>
+                <a href="#two-worlds" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">The Two Worlds</a>
+                <a href="#the-bridge" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">The Transformation</a>
+                <a href="#the-potential" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">The Complex Potential</a>
+                <a href="#implications" class="nav-link block p-3 text-stone-600 hover:bg-stone-200 rounded-r-md">Implications</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-10">
+            <div class="max-w-4xl mx-auto">
+
+                <section id="introduction" class="mb-16">
+                    <h1 class="text-4xl font-bold text-stone-900 mb-4">Unifying Stochastic Control and Quantum Formalism</h1>
+                    <p class="text-lg text-stone-700 mb-6">This paper establishes a profound equivalence between a practical problem in **stochastic optimal control** (the control-affine Schrödinger Bridge) and the fundamental evolution equation of **quantum mechanics**. It achieves this by demonstrating that the necessary conditions for optimal control can be transformed into a single, Schrödinger-like equation.</p>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200 mb-8">
+                        <h3 class="text-xl font-semibold text-stone-800 mb-4">The Key Mathematical Innovation</h3>
+                        <p class="mb-4">The authors show that the necessary conditions of optimality for the caSB problem can be recast as a quantum mechanical Schrödinger PDE with a complex potential. This potential has two parts:</p>
+                        <ul class="list-disc list-inside space-y-2">
+                            <li><strong>Real part:</strong> Controls "elastic scattering" (transmission of the wave function).</li>
+                            <li><strong>Imaginary part:</strong> Controls "inelastic scattering" (absorption of the wave function).</li>
+                        </ul>
+                        <p class="mt-4 p-3 bg-stone-50 rounded-md">This is directly analogous to the <strong>optical potential</strong> in nuclear physics, where the real part governs refraction/transmission and the imaginary part governs absorption/reaction.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                        <h3 class="text-xl font-semibold text-stone-800 mb-4">The Conceptual Bridge</h3>
+                        <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4">
+                            <div class="text-center p-4 bg-stone-50 rounded-lg w-full md:w-1/3">
+                                <span class="text-4xl">⚙️</span>
+                                <h4 class="font-semibold mt-2">Stochastic Control</h4>
+                                <p class="text-sm text-stone-600">HJB & FPK Equations</p>
+                            </div>
+                            <div class="text-4xl text-stone-400 font-thin transform md:rotate-0 rotate-90">&rarr;</div>
+                            <div class="text-center p-4 bg-amber-50 rounded-lg w-full md:w-1/3 border-2 border-amber-600/50">
+                                <span class="text-4xl">🔄</span>
+                                <h4 class="font-semibold mt-2">Madelung Transform</h4>
+                                <p class="text-sm text-stone-600">The "Rosetta Stone"</p>
+                            </div>
+                            <div class="text-4xl text-stone-400 font-thin transform md:rotate-0 rotate-90">&rarr;</div>
+                            <div class="text-center p-4 bg-stone-50 rounded-lg w-full md:w-1/3">
+                                <span class="text-4xl">⚛️</span>
+                                <h4 class="font-semibold mt-2">Quantum Formalism</h4>
+                                <p class="text-sm text-stone-600">Schrödinger-like PDE</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="problem-formulation" class="mb-16">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-2">The Core Problem Statement</h2>
+                    <p class="text-stone-700 mb-6">The control-affine Schrödinger bridge (caSB) is fundamentally a stochastic optimal control problem. The objective is to find the most efficient way to steer a probability distribution from an initial state to a final state using a controlled stochastic process.</p>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                        <h3 class="text-xl font-semibold text-stone-800 mb-4">Problem Components</h3>
+                        <ul class="space-y-4">
+                            <li>
+                                <strong class="text-stone-700">Initial & Target Densities:</strong> The problem is defined by an initial probability density $\rho_0(x)$ at time $t=0$ and a target density $\rho_1(x)$ at a final time $T$.
+                            </li>
+                            <li>
+                                <strong class="text-stone-700">System Dynamics:</strong> The evolution of the system's state is described by a control-affine Itô diffusion:
+                                <div class="math-block">
+                                    $dx = f(x)dt + g(x)u(t)dt + \sigma(x)dW(t)$
+                                </div>
+                            </li>
+                            <li>
+                                <strong class="text-stone-700">The Goal:</strong> Find the optimal control input $u(t)$ that minimizes a cost functional (typically control energy) while ensuring the system's probability density evolves from $\rho_0$ to $\rho_1$.
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section id="two-worlds" class="mb-16">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-2">The Two Worlds</h2>
+                    <p class="text-stone-700 mb-6">The paper's core achievement is connecting two distinct mathematical frameworks. On one side, we have the world of stochastic control, described by a coupled system of forward-backward PDEs. On the other, the world of quantum mechanics, described by a single complex PDE.</p>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-2xl font-semibold text-stone-800 mb-4">World 1: Stochastic Control</h3>
+                            <p class="mb-4">The control-affine Schrödinger Bridge (caSB) problem is defined by a system's dynamics and a cost. Its optimality conditions are captured by two coupled PDEs:</p>
+                            <h4 class="font-semibold text-stone-700 mt-4">1. Forward Fokker-Planck-Kolmogorov (FPK)</h4>
+                            <p class="text-sm text-stone-600 mb-2">Governs the evolution of the probability density $\rho(t,x)$ forward in time.</p>
+                            <div class="math-block">
+                                $\partial_t \rho + \nabla_x \cdot \left( \rho (f - gg^T \nabla_x S) \right) = \frac{1}{2} \Delta_\Sigma \rho$
+                            </div>
+                            <h4 class="font-semibold text-stone-700 mt-4">2. Backward Hamilton-Jacobi-Bellman (HJB)</h4>
+                            <p class="text-sm text-stone-600 mb-2">Governs the evolution of the value function $S(t,x)$ backward in time.</p>
+                            <div class="math-block">
+                                $\partial_t S + \langle\nabla_x S, f\rangle + \frac{1}{2}\langle\nabla_x S, gg^T\nabla_x S\rangle + \frac{1}{2}\text{Tr}(\Sigma \text{Hess}_x S) = 0$
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-2xl font-semibold text-stone-800 mb-4">World 2: Quantum Formalism</h3>
+                            <p class="mb-4">The paper shows the control problem is equivalent to a quantum system described by a complex wave function $\psi(t,x)$. Its dynamics are governed by a single PDE:</p>
+                            <h4 class="font-semibold text-stone-700 mt-4">Schrödinger-like PDE</h4>
+                            <p class="text-sm text-stone-600 mb-2">A single, complex-valued equation that unifies the dynamics of $\rho$ (in its magnitude) and $S$ (in its phase).</p>
+                             <div class="math-block">
+                                $i\lambda\partial_t\psi = -\frac{\lambda^2}{2}\Delta_\Sigma\psi + V_{caSB}\psi$
+                            </div>
+                            <p class="mt-4">Here, the probability density is recovered by Born's rule, $\rho = \psi\psi^\dagger$, and $V_{caSB}$ is a novel, complex-valued potential that emerges from the control problem itself.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="the-bridge" class="mb-16">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-2">The Transformation: An Interactive Derivation</h2>
+                    <p class="text-stone-700 mb-6">The bridge between these two worlds is the **Madelung Transform**. It's a change of variables that recasts the two real-valued functions of the control problem ($\rho$ and $S$) into a single complex-valued wave function ($\psi$). Click through the steps below to see how this transformation unfolds.</p>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                        <div id="interactive-derivation-container">
+                            <div id="step-1" class="interactive-step">
+                                <h3 class="text-xl font-semibold text-stone-800">Step 1: Define the Wave Function</h3>
+                                <p class="my-4">We start by defining a complex wave function $\psi$ using the value function $S$ for its phase and the log of the density $\rho$ for its magnitude (via $R = \frac{1}{2}\log\rho$). $\lambda$ is an arbitrary scaling constant.</p>
+                                <div class="math-block">
+                                    $\psi := \exp\left(R + \frac{i}{\lambda} S\right) = \sqrt{\rho} e^{iS/\lambda}$
+                                </div>
+                            </div>
+                            <div id="step-2" class="interactive-step hidden opacity-0">
+                                <h3 class="text-xl font-semibold text-stone-800">Step 2: Differentiate and Substitute</h3>
+                                <p class="my-4">We compute the time derivative of $\psi$, which depends on $\partial_t R$ and $\partial_t S$. We then substitute the expressions for these time derivatives directly from the FPK and HJB equations. This injects the entire dynamics of the control problem into the evolution of $\psi$.</p>
+                                <div class="math-block">
+                                    $\partial_t \psi = \left( \underbrace{\partial_t R}_{\text{from FPK}} + \frac{i}{\lambda} \underbrace{\partial_t S}_{\text{from HJB}} \right) \psi$
+                                </div>
+                            </div>
+                            <div id="step-3" class="interactive-step hidden opacity-0">
+                                <h3 class="text-xl font-semibold text-stone-800">Step 3: Rearrange and Simplify</h3>
+                                <p class="my-4">After extensive algebraic manipulation (involving spatial derivatives as well), the terms are regrouped. The result is an equation that is first-order in time, second-order in space, and linear in $\psi$—the canonical form of a Schrödinger equation.</p>
+                                <div class="math-block">
+                                    $i\lambda\partial_t\psi = \underbrace{-\frac{\lambda^2}{2}\Delta_\Sigma\psi}_{\text{Kinetic Term}} + \underbrace{V_{caSB}\psi}_{\text{Potential Term}}$
+                                </div>
+                                <p class="mt-4 text-green-800 bg-green-50 p-3 rounded-md"><strong>Success!</strong> The coupled HJB-FPK system has been transformed into a single, equivalent Schrödinger-like PDE.</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 flex justify-between items-center">
+                            <button id="prev-step" class="px-4 py-2 bg-stone-200 text-stone-700 rounded-md hover:bg-stone-300 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                            <span id="step-indicator" class="text-sm font-medium text-stone-500">Step 1 of 3</span>
+                            <button id="next-step" class="px-4 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="the-potential" class="mb-16">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-2">The Core Insight: A Generalized, Complex Potential</h2>
+                    <p class="text-stone-700 mb-6">The most novel feature of the derived equation is the potential term, $V_{caSB}$. It emerges from the control system's dynamics and is inherently **complex-valued**. This structure provides the paper's main physical insight.</p>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                        <div class="grid md:grid-cols-2 gap-6 items-center">
+                            <div>
+                                <h3 class="text-xl font-semibold text-stone-800 mb-4">Connection to Bohm Theory</h3>
+                                <p class="mb-4">The Bohm potential in quantum mechanics is traditionally real-valued. The key insight of this paper is that **process noise in the stochastic control problem induces an absorbing medium** in the corresponding wave function evolution. This leads to a generalized, complex-valued Bohm potential.</p>
+                                <h4 class="font-semibold text-stone-700 mt-4">Physical Interpretation</h4>
+                                <ul class="list-disc list-inside space-y-2 mt-2">
+                                    <li><strong class="text-stone-700">The Real Part $\text{Re}(V_{caSB})$</strong> represents the energy landscape for the probability flow and the "conservative" aspects of the control.</li>
+                                    <li><strong class="text-amber-800">The Imaginary Part $\text{Im}(V_{caSB})$</strong> represents dissipation and absorption effects, showing how process noise creates "losses" in the quantum analog due to stochasticity.</li>
+                                </ul>
+                                 <p class="mt-4 p-3 bg-amber-50 text-amber-900 rounded-md border border-amber-200">The randomness in the original system acts as an **absorbing medium** in its quantum analogue.</p>
+                            </div>
+                            <div>
+                                <div class="chart-container">
+                                    <canvas id="potentialChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <label for="noise-slider" class="block text-center font-medium text-stone-700">Interactive Control: Adjust Process Noise ($\|\Sigma\|_F$)</label>
+                            <input id="noise-slider" type="range" min="0.1" max="10" value="2" step="0.1" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer mt-2">
+                            <p id="slider-readout" class="text-center mt-2 text-sm text-stone-600">The process noise induces an absorbing medium of strength <strong class="text-amber-800">2.00</strong>.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="implications" class="mb-16">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-2">Implications and Future Horizons</h2>
+                    <p class="text-stone-700 mb-6">This work is more than a mathematical curiosity. It provides a new language for thinking about stochastic control and opens doors for new research directions and computational methods.</p>
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-semibold text-stone-800 mb-2">Key Contributions</h3>
+                            <ul class="list-disc list-inside space-y-1 text-stone-600">
+                                <li>Establishes formal equivalence between the general caSB problem and a Schrödinger-like PDE.</li>
+                                <li>Discovers the emergent, complex-valued potential ($V_{caSB}$).</li>
+                                <li>Provides a physical interpretation: process noise acts as an absorbing medium.</li>
+                                <li>Generalizes the Bohm potential from quantum theory to include dissipative effects.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-semibold text-stone-800 mb-2">Potential for New Algorithms</h3>
+                            <p class="text-stone-600">The coupled HJB-FPK system is notoriously hard to solve. By recasting it as a single PDE, it may be possible to leverage the highly developed numerical toolkits from computational quantum physics (e.g., time-splitting spectral methods) to create new, more efficient solvers for this class of control problems.</p>
+                        </div>
+                         <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-semibold text-stone-800 mb-2">Connections to Other Fields</h3>
+                            <p class="text-stone-600 mb-4">This work makes profound connections, creating a bridge where all three fields deal with the evolution of "information" or "probability" through different mathematical lenses:</p>
+                             <ul class="list-disc list-inside space-y-1 text-stone-600">
+                                <li><strong>Control Theory:</strong> Optimal steering of probability densities.</li>
+                                <li><strong>Non-Equilibrium Statistical Mechanics:</strong> Evolution of probability distributions.</li>
+                                <li><strong>Quantum Mechanics:</strong> Wave function dynamics with complex potentials.</li>
+                            </ul>
+                        </div>
+                         <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-semibold text-stone-800 mb-2">Open Questions</h3>
+                            <p class="text-stone-600">While groundbreaking, the work raises new questions. Is solving the new PDE computationally easier? How do singularities (where $\rho=0$) affect the transformation? Can this framework be extended to different costs or systems with hard constraints?</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    
+    const sections = document.querySelectorAll('main section');
+    const navLinks = document.querySelectorAll('#desktop-nav a');
+
+    const observerOptions = {
+        root: null,
+        rootMargin: '0px',
+        threshold: 0.3
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const id = entry.target.getAttribute('id');
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${id}`) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+        });
+    }, observerOptions);
+
+    sections.forEach(section => {
+        observer.observe(section);
+    });
+    
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if(targetElement) {
+                const offsetTop = targetElement.offsetTop;
+                window.scrollTo({
+                    top: offsetTop - 20,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    const steps = document.querySelectorAll('.interactive-step');
+    const nextBtn = document.getElementById('next-step');
+    const prevBtn = document.getElementById('prev-step');
+    const stepIndicator = document.getElementById('step-indicator');
+    let currentStep = 0;
+
+    function updateStepView() {
+        steps.forEach((step, index) => {
+            if (index === currentStep) {
+                step.classList.remove('hidden');
+                setTimeout(() => step.classList.remove('opacity-0'), 50);
+            } else {
+                step.classList.add('opacity-0');
+                setTimeout(() => step.classList.add('hidden'), 500);
+            }
+        });
+        stepIndicator.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+    }
+
+    nextBtn.addEventListener('click', () => {
+        if (currentStep < steps.length - 1) {
+            currentStep++;
+            updateStepView();
+        }
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentStep > 0) {
+            currentStep--;
+            updateStepView();
+        }
+    });
+
+    updateStepView();
+
+    const slider = document.getElementById('noise-slider');
+    const readout = document.getElementById('slider-readout');
+    const ctx = document.getElementById('potentialChart').getContext('2d');
+    
+    const chartData = {
+        labels: ['Re(V)', 'Im(V)'],
+        datasets: [{
+            label: 'Potential Component Magnitude',
+            data: [5, 2],
+            backgroundColor: [
+                'rgba(120, 113, 108, 0.6)', // stone-500
+                'rgba(180, 83, 9, 0.6)'    // amber-700
+            ],
+            borderColor: [
+                'rgba(120, 113, 108, 1)',
+                'rgba(180, 83, 9, 1)'
+            ],
+            borderWidth: 1
+        }]
+    };
+
+    const potentialChart = new Chart(ctx, {
+        type: 'bar',
+        data: chartData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Magnitude'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Effective Potential Components'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed.x !== null) {
+                                label += context.parsed.x.toFixed(2);
+                            }
+                            if(context.label === 'Im(V)'){
+                                return 'Governs dissipation (absorption)';
+                            } else {
+                                return 'Governs conservative dynamics (scattering)';
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    slider.addEventListener('input', (e) => {
+        const noiseValue = parseFloat(e.target.value);
+        potentialChart.data.datasets[0].data[1] = noiseValue;
+        potentialChart.update();
+        readout.innerHTML = `The process noise induces an absorbing medium of strength <strong class="text-amber-800">${noiseValue.toFixed(2)}</strong>.`;
+    });
+});
+</script>
+</body>
+</html>
